@@ -1,4 +1,4 @@
-# Publishes the app to GitHub Pages so people can try it without installing anything.
+# Checks every push to main, then publishes the app to GitHub Pages so people can try it without installing anything.
 # AI feedback needs the local server, so it's off on the hosted copy unless you point Settings at your own.
 # In a fork, set Settings → Pages → Source to "GitHub Actions" first.
 name: Deploy to GitHub Pages
@@ -8,31 +8,21 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Let a deployment that already started finish; a newer one waits its turn.
+# Let a deployment that already started finish; newer ones wait their turn.
+# "queue: max" keeps every waiting push instead of only the newest, because this run is also main's CI.
 concurrency:
   group: pages
+  queue: max
   cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ubuntu-26.04
+  check:
+    uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run check
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
 
   deploy:
-    needs: build
+    needs: check
     runs-on: ubuntu-26.04
     permissions:
       pages: write
