@@ -1,9 +1,9 @@
+# Checks every pull request. pages.yml calls it for every push to main, so what's checked is what's deployed.
 name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
@@ -23,3 +23,8 @@ jobs:
         run: npm run check
       - name: Build
         run: npm run build
+      - name: Keep the build for pages.yml to deploy
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
