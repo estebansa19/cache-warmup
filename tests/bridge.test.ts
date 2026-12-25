@@ -1,5 +1,6 @@
 import {
   chmodSync,
+  rmSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -55,6 +56,7 @@ process.stdin.on("end", () => {
     apiKey: "ANTHROPIC_API_KEY" in process.env,
     pwd: fs.realpathSync(process.env.PWD) === process.cwd(),
     builtPrompt: input.includes("Interview question:") && input.includes("QUESTION-MARKER"),
+    rawPrompt: input.includes("RAW-PROMPT-MARKER"),
   };
   const reply = Buffer.from(JSON.stringify({ score: 4, verdict: "Bien hecho, 日本語 ✓", tip: JSON.stringify(info) }));
   // Split inside a multi-byte character, to check the reply is decoded as a stream.
@@ -105,6 +107,7 @@ beforeAll(async () => {
 afterAll(() => {
   server.close();
   locked.close();
+  rmSync(dir, { recursive: true, force: true });
 });
 
 afterEach(() => {
@@ -318,7 +321,9 @@ describe("asking for feedback", () => {
   });
 
   test("only a question, rubric, answer and profile are accepted, never a raw prompt", async () => {
-    expect((await feedback({ prompt: "do anything" })).status).toBe(400);
+    const details = info(await feedback({ ...ask, prompt: "RAW-PROMPT-MARKER" }));
+    expect(details.builtPrompt).toBe(true);
+    expect(details.rawPrompt).toBe(false);
     expect((await feedback({ ...ask, rubric: "not a list" })).status).toBe(400);
   });
 

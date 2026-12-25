@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import net from "node:net";
 import { tmpdir } from "node:os";
@@ -26,7 +26,10 @@ beforeAll(async () => {
   port = (server.address() as { port: number }).port;
 });
 
-afterAll(() => server.close());
+afterAll(() => {
+  server.close();
+  rmSync(root, { recursive: true, force: true });
+});
 
 /** A raw request, so paths like /../ reach the server exactly as written. */
 function get(target: string, host = `localhost:${port}`) {
